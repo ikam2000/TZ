@@ -2,6 +2,52 @@
 
 Сервис периодически запрашивает курсы валют с публичного API (exchangerate-api.com), обрабатывает данные и сохраняет их в PostgreSQL.
 
+---
+
+## Для сдачи задания
+
+**Пример .env** — файл [`.env.example`](.env.example), содержимое:
+
+```env
+# API курсов валют (Open Access - без API ключа)
+API_BASE_URL=https://open.er-api.com/v6/latest
+API_BASE_CURRENCY=USD
+API_TIMEOUT=10
+
+# Интервал опроса в минутах
+POLL_INTERVAL_MINUTES=60
+
+# PostgreSQL
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=api_data
+DB_USER=postgres
+DB_PASSWORD=postgres
+
+# Файл для логов ошибок
+LOG_FILE=logs/errors.log
+```
+
+**SQL-запрос с JOIN** — выгрузка истории запросов и полученных данных (файл [`sql_queries.sql`](sql_queries.sql)):
+
+```sql
+SELECT
+    r.id AS request_id,
+    r.created_at AS request_time,
+    r.api_url,
+    r.base_currency,
+    r.status AS request_status,
+    r.error_message,
+    resp.currency_code,
+    resp.rate,
+    resp.created_at AS response_time
+FROM requests r
+LEFT JOIN responses resp ON r.id = resp.request_id
+ORDER BY r.created_at DESC, resp.currency_code;
+```
+
+---
+
 ## Возможности
 
 - Запрос курсов валют каждые N минут
@@ -92,49 +138,7 @@ python fetcher.py --once
 python fetcher.py
 ```
 
-## Пример .env
-
-```env
-# API курсов валют (Open Access - без API ключа)
-API_BASE_URL=https://open.er-api.com/v6/latest
-API_BASE_CURRENCY=USD
-API_TIMEOUT=10
-
-# Интервал опроса в минутах
-POLL_INTERVAL_MINUTES=60
-
-# PostgreSQL
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=api_data
-DB_USER=postgres
-DB_PASSWORD=postgres
-
-# Файл для логов ошибок
-LOG_FILE=logs/errors.log
-```
-
-## SQL-запрос с JOIN
-
-Запрос для выгрузки истории запросов и полученных данных:
-
-```sql
-SELECT
-    r.id AS request_id,
-    r.created_at AS request_time,
-    r.api_url,
-    r.base_currency,
-    r.status AS request_status,
-    r.error_message,
-    resp.currency_code,
-    resp.rate,
-    resp.created_at AS response_time
-FROM requests r
-LEFT JOIN responses resp ON r.id = resp.request_id
-ORDER BY r.created_at DESC, resp.currency_code;
-```
-
-Полный скрипт: `sql_queries.sql`.
+Пример `.env` и SQL-запрос с JOIN — см. раздел «Для сдачи задания» выше. Файлы: `.env.example`, `sql_queries.sql`.
 
 ## Развёртывание на VPS (Timeweb)
 
